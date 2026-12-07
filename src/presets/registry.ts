@@ -1,8 +1,7 @@
-import type { StudioPreset } from '@/core/types'
 import { exhibitionDemoPreset } from './exhibitionDemo'
 import { storyDemoPreset } from './storyDemo'
 
-export type AnyStudioPreset = StudioPreset
+export type AnyStudioPreset = typeof exhibitionDemoPreset | typeof storyDemoPreset
 
 const presetList: readonly AnyStudioPreset[] = [exhibitionDemoPreset, storyDemoPreset]
 
