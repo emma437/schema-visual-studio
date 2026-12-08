@@ -9,6 +9,10 @@ const selectedField = computed(() =>
   store.activePreset.fields.find((field) => field.key === store.selectedFieldKey),
 )
 
+const sharedFieldCount = computed(
+  () => store.activePreset.fields.filter((field) => field.bindings.length > 1).length,
+)
+
 function getBlockFieldKeys(block: PreviewBlock): string[] {
   switch (block.type) {
     case 'header':
@@ -23,48 +27,79 @@ function getBlockFieldKeys(block: PreviewBlock): string[] {
   }
 }
 
+function getBlockPrimaryFieldKey(block: PreviewBlock): string {
+  switch (block.type) {
+    case 'header':
+    case 'banner':
+    case 'bodyText':
+      return block.fieldKey
+    case 'card':
+      return block.titleKey
+    case 'actionButton':
+      return block.labelKey
+  }
+}
+
 function isBlockHighlighted(block: PreviewBlock): boolean {
   if (!store.selectedFieldKey) return false
   return getBlockFieldKeys(block).includes(store.selectedFieldKey)
 }
 
+function getBlockTypeLabel(block: PreviewBlock): string {
+  switch (block.type) {
+    case 'header':
+      return 'Header'
+    case 'banner':
+      return 'Banner'
+    case 'card':
+      return 'Card'
+    case 'bodyText':
+      return 'Body Text'
+    case 'actionButton':
+      return 'Action Button'
+  }
+}
+
 function getBlockSummary(block: PreviewBlock): string {
   switch (block.type) {
     case 'header':
-      return `Header · ${block.fieldKey}`
+      return block.fieldKey
     case 'banner':
-      return block.badgeKey
-        ? `Banner · ${block.fieldKey} (${block.badgeKey})`
-        : `Banner · ${block.fieldKey}`
+      return block.badgeKey ? `${block.fieldKey} · ${block.badgeKey}` : block.fieldKey
     case 'card':
-      return block.subtitleKey
-        ? `Card · ${block.titleKey} / ${block.subtitleKey}`
-        : `Card · ${block.titleKey}`
+      return block.subtitleKey ? `${block.titleKey} / ${block.subtitleKey}` : block.titleKey
     case 'bodyText':
-      return `Body Text · ${block.fieldKey}`
+      return block.fieldKey
     case 'actionButton':
-      return `Action Button · ${block.labelKey}`
+      return block.labelKey
   }
 }
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-950 text-slate-100">
+  <div class="min-h-screen bg-[#F7F6F2] text-zinc-900">
     <!-- Top Studio Bar -->
-    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+    <header class="sticky top-0 z-20 border-b border-stone-200/90 bg-white/90 backdrop-blur-md">
+      <div class="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-6 py-3">
         <div class="flex items-center gap-3">
           <div
-            class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/20 text-sm font-bold text-indigo-300 ring-1 ring-indigo-400/40"
+            class="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-900 text-xs font-bold tracking-wider text-amber-400 shadow-xs"
           >
             SV
           </div>
           <div>
-            <h1 class="text-base font-semibold tracking-tight text-white">
-              Schema Visual Studio
-            </h1>
-            <p class="text-xs text-slate-400">
-              Visual Config-Driven Schema Studio · Vue 3 + TypeScript Strict + Zod
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm font-semibold tracking-tight text-zinc-900">
+                Schema Visual Studio
+              </h1>
+              <span
+                class="rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-medium text-zinc-600"
+              >
+                v0.1 Workbench
+              </span>
+            </div>
+            <p class="text-xs text-zinc-500">
+              Config-Driven Schema Studio · Vue 3 + Strict TypeScript + Zod
             </p>
           </div>
         </div>
@@ -72,14 +107,14 @@ function getBlockSummary(block: PreviewBlock): string {
         <div class="flex items-center gap-3">
           <label
             for="preset-select"
-            class="text-xs font-medium text-slate-400"
+            class="text-xs font-medium text-zinc-500"
           >
             Active Preset
           </label>
           <select
             id="preset-select"
             :value="store.activePresetId"
-            class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-indigo-400 focus:outline-none"
+            class="rounded-lg border border-stone-300 bg-stone-50 px-3 py-1.5 text-sm font-medium text-zinc-800 shadow-2xs transition hover:border-stone-400 focus:border-amber-500 focus:bg-white focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
             @change="store.selectPreset(($event.target as HTMLSelectElement).value)"
           >
             <option
@@ -94,35 +129,73 @@ function getBlockSummary(block: PreviewBlock): string {
       </div>
     </header>
 
-    <!-- Main Studio Blueprint Workspace -->
-    <main class="mx-auto grid max-w-7xl gap-6 px-6 py-6 lg:grid-cols-12">
-      <!-- Left Column: Schema Field Explorer -->
+    <!-- Main Two-Pane Workbench -->
+    <main class="mx-auto grid max-w-[1360px] gap-6 px-6 py-6 lg:grid-cols-12">
+      <!-- Left Column: Preset Summary & Schema Field Explorer -->
       <section class="space-y-4 lg:col-span-7">
-        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-semibold text-white">
-                {{ store.activePreset.name }}
-              </h2>
-              <p class="mt-1 text-xs text-slate-400">
+        <!-- Preset Context Card -->
+        <div
+          class="rounded-xl border border-stone-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(24,24,27,0.04)]"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="max-w-xl">
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-semibold tracking-tight text-zinc-900">
+                  {{ store.activePreset.name }}
+                </h2>
+                <span
+                  class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700"
+                >
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Schema Ready
+                </span>
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed text-zinc-600">
                 {{ store.activePreset.description }}
               </p>
             </div>
-            <span
-              class="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/30"
-            >
-              Week 1 Skeleton Ready
-            </span>
+
+            <div class="flex items-center gap-2 text-xs">
+              <div class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-center">
+                <div class="font-mono text-sm font-semibold text-zinc-900">
+                  {{ store.activePreset.fields.length }}
+                </div>
+                <div class="text-[10px] text-zinc-500">
+                  欄位數
+                </div>
+              </div>
+              <div class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-center">
+                <div class="font-mono text-sm font-semibold text-zinc-900">
+                  {{ store.activePreset.pages.length }}
+                </div>
+                <div class="text-[10px] text-zinc-500">
+                  預覽頁面
+                </div>
+              </div>
+              <div
+                class="rounded-lg border border-amber-200/80 bg-amber-50/70 px-3 py-1.5 text-center"
+              >
+                <div class="font-mono text-sm font-semibold text-amber-700">
+                  {{ sharedFieldCount }}
+                </div>
+                <div class="text-[10px] text-amber-700/80">
+                  跨頁共用
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <div class="mb-4 flex items-center justify-between">
-            <h3 class="text-xs font-semibold tracking-wider text-slate-400 uppercase">
+        <!-- Schema Fields Explorer -->
+        <div
+          class="rounded-xl border border-stone-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(24,24,27,0.04)]"
+        >
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <h3 class="text-xs font-semibold tracking-wider text-zinc-500 uppercase">
               Schema Fields &amp; Cross-Page Bindings ({{ store.activePreset.fields.length }})
             </h3>
-            <span class="text-xs text-slate-500">
-              點選欄位以檢視右側對應預覽區塊
+            <span class="text-xs text-zinc-500">
+              點選欄位以檢視右側預覽高亮與跨頁引用
             </span>
           </div>
 
@@ -131,43 +204,70 @@ function getBlockSummary(block: PreviewBlock): string {
               v-for="field in store.activePreset.fields"
               :key="field.key"
               type="button"
-              class="w-full rounded-lg border p-3.5 text-left transition"
+              class="group w-full rounded-xl border p-4 text-left transition-all"
               :class="
                 store.selectedFieldKey === field.key
-                  ? 'border-indigo-400 bg-indigo-500/10 ring-1 ring-indigo-400/50'
-                  : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
+                  ? 'border-amber-500 bg-amber-50/55 shadow-xs ring-1 ring-amber-500/30'
+                  : 'border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50/70'
               "
               @click="store.selectField(field.key)"
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="text-sm font-medium text-white">{{ field.label }}</span>
+                  <span
+                    class="text-sm font-semibold transition-colors"
+                    :class="
+                      store.selectedFieldKey === field.key
+                        ? 'text-zinc-950'
+                        : 'text-zinc-800 group-hover:text-zinc-950'
+                    "
+                  >
+                    {{ field.label }}
+                  </span>
+                  <span
+                    v-if="field.required"
+                    class="text-xs font-bold text-amber-600"
+                    title="必填欄位"
+                  >
+                    *
+                  </span>
                   <code
-                    class="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-indigo-300"
+                    class="rounded border px-1.5 py-0.5 font-mono text-[11px]"
+                    :class="
+                      store.selectedFieldKey === field.key
+                        ? 'border-amber-300/80 bg-amber-100/70 text-amber-900'
+                        : 'border-stone-200 bg-stone-100 text-zinc-700'
+                    "
                   >
                     {{ field.key }}
                   </code>
                 </div>
 
                 <span
-                  class="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                  class="rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
                   :class="
                     field.bindings.length > 1
-                      ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-                      : 'bg-slate-800 text-slate-300'
+                      ? 'border-amber-300/80 bg-amber-100/80 text-amber-800'
+                      : 'border-stone-200 bg-stone-100 text-zinc-600'
                   "
                 >
-                  共用引用：{{ field.bindings.length }} 處
+                  {{
+                    field.bindings.length > 1
+                      ? `跨頁共用 · ${field.bindings.length} 處`
+                      : `單頁引用 · ${field.bindings.length} 處`
+                  }}
                 </span>
               </div>
 
-              <p class="mt-1.5 text-xs text-slate-400">
+              <p class="mt-1.5 text-xs leading-relaxed text-zinc-600">
                 {{ field.description }}
               </p>
 
-              <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                <span>CSV 標頭：{{ field.csvHeader }}</span>
-                <span>·</span>
+              <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
+                <span class="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-zinc-600">
+                  CSV: {{ field.csvHeader }}
+                </span>
+                <span class="text-stone-300">·</span>
                 <span>
                   位置：{{ field.bindings.map((b) => `${b.pageLabel} / ${b.slotLabel}`).join('、') }}
                 </span>
@@ -179,22 +279,26 @@ function getBlockSummary(block: PreviewBlock): string {
 
       <!-- Right Column: Live Mobile Preview Shell -->
       <section class="lg:col-span-5">
-        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <div class="mb-4 flex items-center justify-between gap-2">
-            <h3 class="text-xs font-semibold tracking-wider text-slate-400 uppercase">
-              Mobile Preview Shell
-            </h3>
+        <div
+          class="rounded-xl border border-stone-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(24,24,27,0.04)] lg:sticky lg:top-20"
+        >
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <div class="flex items-center gap-2">
+              <h3 class="text-xs font-semibold tracking-wider text-zinc-500 uppercase">
+                Live Mobile Preview
+              </h3>
+            </div>
 
-            <div class="flex rounded-lg bg-slate-950 p-1 ring-1 ring-slate-800">
+            <div class="flex rounded-lg border border-stone-200 bg-stone-100/90 p-0.5">
               <button
                 v-for="page in store.activePreset.pages"
                 :key="page.id"
                 type="button"
-                class="rounded-md px-2.5 py-1 text-xs font-medium transition"
+                class="rounded-md px-2.5 py-1 text-xs font-medium transition-all"
                 :class="
                   store.activePageId === page.id
-                    ? 'bg-indigo-500 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-white text-zinc-900 shadow-2xs'
+                    : 'text-zinc-500 hover:text-zinc-800'
                 "
                 @click="store.selectPage(page.id)"
               >
@@ -203,59 +307,143 @@ function getBlockSummary(block: PreviewBlock): string {
             </div>
           </div>
 
-          <!-- Phone Frame -->
+          <!-- Realistic Mobile Device Frame -->
           <div
-            class="mx-auto max-w-[320px] rounded-[2rem] border-4 border-slate-800 bg-slate-950 p-4 shadow-2xl"
+            class="mx-auto w-full max-w-[330px] rounded-[2.5rem] border-[6px] border-zinc-800 bg-zinc-900 p-1.5 shadow-[0_20px_50px_-12px_rgba(24,24,27,0.18)]"
           >
-            <div class="mx-auto mb-4 h-1.5 w-16 rounded-full bg-slate-800" />
-
             <div
-              v-if="store.activePage"
-              class="space-y-3"
+              class="flex min-h-[500px] flex-col overflow-hidden rounded-[2rem] border border-zinc-700/20 bg-[#FDFCFB]"
             >
-              <div
-                v-for="block in store.activePage.blocks"
-                :key="block.slotId"
-                :data-highlighted="isBlockHighlighted(block)"
-                class="rounded-xl border p-3 transition"
-                :class="
-                  isBlockHighlighted(block)
-                    ? 'border-indigo-400 bg-indigo-500/15 ring-2 ring-indigo-400/40'
-                    : 'border-slate-800 bg-slate-900/80'
-                "
-              >
-                <div class="flex items-center justify-between text-[11px]">
-                  <span class="font-mono text-slate-400">{{ block.slotId }}</span>
-                  <span
-                    v-if="isBlockHighlighted(block)"
-                    class="rounded bg-indigo-500/30 px-1.5 py-0.5 font-medium text-indigo-200"
-                  >
-                    Highlighted
-                  </span>
+              <!-- Device Status Bar & Dynamic Island -->
+              <div class="flex items-center justify-between px-5 pt-3 pb-2">
+                <span class="font-mono text-[11px] font-semibold text-zinc-800">9:41</span>
+                <div class="h-4 w-20 rounded-full bg-zinc-900" />
+                <div class="flex items-center gap-1">
+                  <span class="h-2 w-2 rounded-full bg-zinc-800" />
+                  <span class="h-2.5 w-4 rounded-xs border border-zinc-800 bg-zinc-800" />
                 </div>
-                <p class="mt-1.5 text-sm font-medium text-slate-100">
-                  {{ getBlockSummary(block) }}
-                </p>
+              </div>
+
+              <!-- Active Mobile Page Screen -->
+              <div
+                v-if="store.activePage"
+                class="flex-1 space-y-2.5 px-4 pt-2 pb-4"
+              >
+                <div class="mb-1 flex items-center justify-between text-[10px] font-medium text-zinc-400">
+                  <span>PAGE · {{ store.activePage.title }}</span>
+                  <span class="font-mono">{{ store.activePage.blocks.length }} blocks</span>
+                </div>
+
+                <button
+                  v-for="block in store.activePage.blocks"
+                  :key="block.slotId"
+                  type="button"
+                  :data-highlighted="isBlockHighlighted(block)"
+                  class="w-full text-left transition-all"
+                  :class="[
+                    block.type === 'actionButton'
+                      ? 'rounded-xl px-4 py-3 text-center'
+                      : 'rounded-xl border p-3',
+                    isBlockHighlighted(block)
+                      ? block.type === 'actionButton'
+                        ? 'bg-amber-600 text-white shadow-sm ring-2 ring-amber-400 ring-offset-2 ring-offset-[#FDFCFB]'
+                        : 'border-amber-500 bg-amber-50/80 shadow-xs ring-2 ring-amber-500/30'
+                      : block.type === 'actionButton'
+                        ? 'bg-zinc-900 text-white hover:bg-zinc-800'
+                        : block.type === 'banner'
+                          ? 'border-stone-200 bg-stone-100/80 hover:border-stone-300'
+                          : 'border-stone-200 bg-white hover:border-stone-300',
+                  ]"
+                  @click="store.selectField(getBlockPrimaryFieldKey(block))"
+                >
+                  <div class="flex items-center justify-between gap-2 text-[10px]">
+                    <span
+                      class="font-mono"
+                      :class="
+                        block.type === 'actionButton'
+                          ? 'text-zinc-300'
+                          : isBlockHighlighted(block)
+                            ? 'font-semibold text-amber-800'
+                            : 'text-zinc-400'
+                      "
+                    >
+                      {{ block.slotId }}
+                    </span>
+
+                    <span
+                      v-if="isBlockHighlighted(block)"
+                      class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                      :class="
+                        block.type === 'actionButton'
+                          ? 'bg-white/20 text-white'
+                          : 'bg-amber-600 text-white'
+                      "
+                    >
+                      Highlighted
+                    </span>
+                    <span
+                      v-else
+                      class="rounded px-1.5 py-0.5 text-[10px] font-medium"
+                      :class="
+                        block.type === 'actionButton'
+                          ? 'bg-white/10 text-zinc-200'
+                          : 'bg-stone-100 text-zinc-500'
+                      "
+                    >
+                      {{ getBlockTypeLabel(block) }}
+                    </span>
+                  </div>
+
+                  <p
+                    class="mt-1.5 font-mono text-xs font-semibold"
+                    :class="
+                      block.type === 'actionButton'
+                        ? 'text-white'
+                        : isBlockHighlighted(block)
+                          ? 'text-amber-950'
+                          : 'text-zinc-800'
+                    "
+                  >
+                    {{ getBlockSummary(block) }}
+                  </p>
+                </button>
+              </div>
+
+              <!-- Device Home Indicator -->
+              <div class="py-2.5">
+                <div class="mx-auto h-1 w-28 rounded-full bg-zinc-300" />
               </div>
             </div>
           </div>
 
+          <!-- Cross-Page Reference Navigator -->
           <div
             v-if="selectedField"
-            class="mt-4 rounded-lg border border-slate-800 bg-slate-950/80 p-3 text-xs text-slate-300"
+            class="mt-4 rounded-xl border border-stone-200 bg-stone-50/90 p-3.5 text-xs"
           >
-            <p class="font-medium text-indigo-300">
-              目前聚焦欄位：{{ selectedField.label }} ({{ selectedField.key }})
-            </p>
-            <div class="mt-2 flex flex-wrap gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-semibold text-zinc-800">
+                目前聚焦：<span class="text-amber-700">{{ selectedField.label }}</span>
+                <code class="ml-1.5 rounded bg-stone-200/70 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700">
+                  {{ selectedField.key }}
+                </code>
+              </p>
+            </div>
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
               <button
                 v-for="binding in selectedField.bindings"
                 :key="binding.slotId"
                 type="button"
-                class="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-200 hover:border-indigo-400"
+                class="rounded-lg border px-2.5 py-1 text-[11px] font-medium transition"
+                :class="
+                  store.activePageId === binding.pageId
+                    ? 'border-amber-400 bg-amber-100/80 text-amber-900'
+                    : 'border-stone-300 bg-white text-zinc-700 hover:border-amber-400 hover:text-amber-800'
+                "
                 @click="store.selectPage(binding.pageId)"
               >
-                前往：{{ binding.pageLabel }} · {{ binding.slotLabel }}
+                <span v-if="store.activePageId !== binding.pageId">前往 </span>
+                {{ binding.pageLabel }} · {{ binding.slotLabel }}
               </button>
             </div>
           </div>
