@@ -39,9 +39,12 @@ jobs:
       - name: 2. Lint
         run: npm run lint
 
-      # Gate 3 (Vitest unit tests) and Gate 4 (Playwright E2E tests) will be enabled in Week 3
+      - name: 3. Unit Tests (Vitest)
+        run: npm run test:unit
 
-      - name: 3. Production Build
+      # Gate 4 (Playwright E2E tests) will be enabled in Slice 7
+
+      - name: 4. Production Build
         run: npm run build
 
       - name: Upload GitHub Pages artifact
