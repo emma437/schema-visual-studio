@@ -36,6 +36,17 @@ export const useStudioStore = defineStore('studio', () => {
 
   function selectField(fieldKey: string | null): void {
     selectedFieldKey.value = fieldKey
+    if (!fieldKey) return
+
+    const field = activePreset.value.fields.find((item) => item.key === fieldKey)
+    if (!field || field.bindings.length === 0) return
+
+    const isBoundToActivePage = field.bindings.some(
+      (binding) => binding.pageId === activePageId.value,
+    )
+    if (!isBoundToActivePage && field.bindings[0]) {
+      activePageId.value = field.bindings[0].pageId
+    }
   }
 
   return {
