@@ -42,6 +42,8 @@ export interface PreviewPage {
 export interface FieldValidationIssue {
   /** 0-based 資料列索引（UI 顯示 +2 對應試算表列號） */
   rowIndex: number
+  /** 1-based 試算表實體列號（若跳過空白列則與 rowIndex + 2 不同） */
+  lineNumber?: number
   fieldKey: string
   csvHeader: string
   message: string
