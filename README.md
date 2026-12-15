@@ -4,38 +4,63 @@
 
 ## Why This Project?
 
-Product managers and content planners often maintain structured app configs inside spreadsheets (e.g. Google Sheets), where it is hard to see:
+Product managers and content planners often maintain structured app configs inside spreadsheets (e.g. Google Sheets or Excel), where it is hard to see:
 - Which mobile UI screen renders a given column
 - How many screens share the same text field
 - Whether required fields, lengths, or enum values are valid before shipping
 
-**Schema Visual Studio** decouples the core validation/preview engine from domain schemas via a **Preset Plugin architecture**. Built-in presets use 100% fictional demo datasets (`exhibition-guide` and `interactive-story`).
+**Schema Visual Studio** decouples the core parsing, validation, reference-tracking, and diffing engine (`src/core/*`) from domain schemas via a **Preset Plugin architecture** (`src/presets/*`). Built-in presets use 100% fictional demo datasets (`exhibition-guide` and `interactive-story`).
+
+## Key Capabilities
+
+- **RFC 4180 CSV Importer**: Handles UTF-8 BOM, CRLF line endings, quoted commas/newlines, skipped blank lines with exact 1-based spreadsheet line numbers, and one-click valid/invalid demo CSVs.
+- **Real-Time Zod Validator & AI Fix Prompt**: Pinpoints invalid cells by row number and header, preserves valid rows for live preview, and generates a structured AI fix prompt for one-click copy.
+- **Bi-Directional Reference Graph & Live Mobile Preview**: Tracks cross-page field usage (`field <-> slot`), highlights shared blocks across mobile screens, auto-switches to off-page fields on click, and jumps back to the input field when clicking a preview block.
+- **JSON Diff & Export Modal**: Compares live output against the import baseline (`added` / `removed` / `changed`), previews formatted JSON, and supports one-click copy or `config.json` download.
 
 ## Tech Stack
 
 - **Framework**: Vue 3 (`<script setup lang="ts">`) + Pinia Setup Store
-- **Language**: TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`, `vue-tsc --noEmit`)
+- **Language**: TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`, `vue-tsc --build --force`)
 - **Validation**: Zod + `z.infer`
 - **Build & Styling**: Vite 6 + Tailwind CSS v4
-- **Quality & CI/CD**: ESLint 9 Flat Config + GitHub Actions (automated quality gates & GitHub Pages deploy)
+- **Testing & CI/CD**: Vitest (28 unit tests) + Playwright (4 E2E flows) + ESLint 9 Flat Config + GitHub Actions (5-gate CI & GitHub Pages deploy)
 
 ## Project Architecture
 
 ```text
 schema-visual-studio/
-├── .github/workflows/ci.yml      # Automated quality gates & GitHub Pages deployment
+├── .github/workflows/ci.yml      # 5-gate CI (typecheck -> lint -> unit -> e2e -> build) & Pages deploy
+├── e2e/
+│   └── studio-flow.spec.ts       # Playwright end-to-end user flow tests
+├── tests/
+│   ├── csvParser.spec.ts         # RFC 4180 parser unit tests
+│   ├── validator.spec.ts         # Zod validator & AI fix prompt unit tests
+│   ├── referenceGraph.spec.ts    # Bi-directional field <-> slot graph tests
+│   └── diffEngine.spec.ts        # Recursive JSON diff unit tests
 ├── src/
-│   ├── core/
-│   │   └── types.ts              # Generics, Discriminated Unions, Preset contracts
-│   ├── presets/
-│   │   ├── registry.ts           # Plugin preset registry
+│   ├── core/                     # Pure TypeScript engine (zero Vue/DOM dependencies)
+│   │   ├── types.ts              # Generics, Discriminated Unions, Preset contracts
+│   │   ├── csvParser.ts          # RFC 4180 CSV parser with strict error codes
+│   │   ├── validator.ts          # Zod row/header validator & AI prompt builder
+│   │   ├── referenceGraph.ts     # Bi-directional field <-> page slot index
+│   │   └── diffEngine.ts         # Recursive JSON diff engine
+│   ├── presets/                  # Pluggable domain schemas & fictional demo datasets
+│   │   ├── registry.ts           # Preset registry & type-safe export builder
 │   │   ├── exhibitionDemo.ts     # Fictional Art Gallery Guide preset
 │   │   └── storyDemo.ts          # Fictional Interactive Story preset
 │   ├── stores/
 │   │   └── studioStore.ts        # Strongly-typed Pinia Setup Store
-│   ├── App.vue                   # Studio shell & interactive preview wireframe
+│   ├── components/
+│   │   ├── CsvImporter.vue       # Paste / dropzone CSV importer & sample loaders
+│   │   ├── ValidationPanel.vue   # Live Zod issue list & AI fix prompt copy
+│   │   ├── FieldEditor.vue       # Live field editor with shared-reference badges
+│   │   ├── LiveMobilePreview.vue # Reactive mobile shell with cross-page highlight
+│   │   └── JsonDiffModal.vue     # Diff viewer, full JSON preview, and config.json export
+│   ├── App.vue
 │   └── main.ts
-└── docs/                         # Technical design & retrospective notes
+└── docs/
+    └── architecture-and-design.md
 ```
 
 ## Local Development
@@ -48,14 +73,16 @@ npm run dev
 ## Quality Gate Scripts
 
 ```bash
-npm run typecheck   # Strict TypeScript checking via vue-tsc --noEmit
+npm run typecheck   # Strict TypeScript checking via vue-tsc --build --force
 npm run lint        # ESLint 9 check across TS & Vue SFCs
+npm run test:unit   # Vitest unit tests (pure core logic)
+npm run test:e2e    # Playwright E2E tests (critical user flows)
 npm run build       # Production Vite bundle
 ```
 
 ## Roadmap
 
-- [x] **Week 1**: Strict TypeScript + Vue 3 + Pinia + Tailwind + Zod skeleton, fictional Preset contracts, GitHub Actions CI & Pages deployment
-- [ ] **Week 2**: CSV importer & inline editor, real-time Zod validator with AI fix prompt export, bi-directional Reference Graph & live interactive mobile preview, JSON Diff export modal
-- [ ] **Week 3**: Vitest unit tests (core engine coverage) & Playwright E2E flows integrated into the 5-gate CI pipeline
-- [ ] **Week 4**: Technical architecture write-ups & portfolio polish
+- [x] **Week 1**: Strict TypeScript + Vue 3 + Pinia + Tailwind + Zod skeleton, light workbench redesign, fictional Preset contracts, GitHub Actions CI & Pages deployment
+- [x] **Week 2**: CSV importer & inline editor, real-time Zod validator with AI fix prompt export, bi-directional Reference Graph & live interactive mobile preview, JSON Diff export modal
+- [x] **Week 3**: Vitest unit tests (28 tests across core modules) & Playwright E2E flows (4 flows) integrated into the 5-gate CI pipeline
+- [x] **Week 4**: Technical architecture write-ups (`docs/architecture-and-design.md`) & portfolio polish
