@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import CsvImporter from '@/components/CsvImporter.vue'
 import FieldEditor from '@/components/FieldEditor.vue'
+import JsonDiffModal from '@/components/JsonDiffModal.vue'
 import LiveMobilePreview from '@/components/LiveMobilePreview.vue'
 import ValidationPanel from '@/components/ValidationPanel.vue'
 import { useStudioStore } from '@/stores/studioStore'
 
 const store = useStudioStore()
 
+const isJsonModalOpen = ref(false)
 const sharedFieldCount = computed(() => store.referenceGraph.sharedFieldKeys.length)
 </script>
 
@@ -60,6 +62,20 @@ const sharedFieldCount = computed(() => store.referenceGraph.sharedFieldKeys.len
               {{ preset.name }}
             </option>
           </select>
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition hover:bg-zinc-800"
+            @click="isJsonModalOpen = true"
+          >
+            <span>JSON Diff / 匯出</span>
+            <span
+              v-if="store.jsonDiff.hasChanges"
+              class="rounded-full bg-amber-500 px-1.5 py-0.5 font-mono text-[10px] font-bold text-zinc-950"
+            >
+              {{ store.jsonDiff.entries.length }}
+            </span>
+          </button>
         </div>
       </div>
     </header>
@@ -139,5 +155,10 @@ const sharedFieldCount = computed(() => store.referenceGraph.sharedFieldKeys.len
         <LiveMobilePreview />
       </section>
     </main>
+
+    <JsonDiffModal
+      :open="isJsonModalOpen"
+      @close="isJsonModalOpen = false"
+    />
   </div>
 </template>

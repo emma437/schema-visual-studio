@@ -2,10 +2,11 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { z } from 'zod'
 import { type CsvParseError, type ParsedCsvRow, parseCsv } from '@/core/csvParser'
+import { diffJson } from '@/core/diffEngine'
 import { buildReferenceGraph } from '@/core/referenceGraph'
 import type { FieldValidationIssue } from '@/core/types'
 import { buildAiFixPrompt, validateCsvHeaders, validateRows } from '@/core/validator'
-import { getDefaultPreset, getPresetById, listPresets } from '@/presets/registry'
+import { buildExportJson, getDefaultPreset, getPresetById, listPresets } from '@/presets/registry'
 
 export interface FocusFieldRequest {
   fieldKey: string
@@ -25,6 +26,7 @@ export const useStudioStore = defineStore('studio', () => {
   const csvParseErrors = ref<CsvParseError[]>([])
   const editableRows = ref<ParsedCsvRow[]>([])
   const activeRowIndex = ref<number>(0)
+  const baselineJson = ref<Record<string, unknown>>({})
 
   let focusSeq = 0
   const focusFieldRequest = ref<FocusFieldRequest | null>(null)
@@ -76,6 +78,18 @@ export const useStudioStore = defineStore('studio', () => {
     return result
   })
 
+  const exportedJson = computed<Record<string, unknown>>(() => {
+    return buildExportJson(activePreset.value, editableRows.value)
+  })
+
+  const jsonDiff = computed(() => {
+    return diffJson(baselineJson.value, exportedJson.value)
+  })
+
+  function captureBaseline(): void {
+    baselineJson.value = structuredClone(exportedJson.value)
+  }
+
   function importCsv(csvText: string): void {
     rawCsvText.value = csvText
     const parsed = parseCsv(csvText)
@@ -86,6 +100,7 @@ export const useStudioStore = defineStore('studio', () => {
       values: { ...row.values },
     }))
     activeRowIndex.value = 0
+    captureBaseline()
   }
 
   function loadSampleValidCsv(): void {
@@ -175,6 +190,10 @@ export const useStudioStore = defineStore('studio', () => {
     activeRow,
     activeRowIssues,
     previewValues,
+    baselineJson,
+    exportedJson,
+    jsonDiff,
+    captureBaseline,
     importCsv,
     loadSampleValidCsv,
     loadSampleInvalidCsv,

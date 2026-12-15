@@ -1,3 +1,5 @@
+import type { ParsedCsvRow } from '@/core/csvParser'
+import { validateRows } from '@/core/validator'
 import { exhibitionDemoPreset } from './exhibitionDemo'
 import { storyDemoPreset } from './storyDemo'
 
@@ -19,4 +21,17 @@ export function getPresetById(id: string): AnyStudioPreset | undefined {
 
 export function getDefaultPreset(): AnyStudioPreset {
   return exhibitionDemoPreset
+}
+
+export function buildExportJson(
+  preset: AnyStudioPreset,
+  rows: ParsedCsvRow[],
+): Record<string, unknown> {
+  if (preset.id === exhibitionDemoPreset.id) {
+    return exhibitionDemoPreset.toExportJson(validateRows(rows, exhibitionDemoPreset).data)
+  }
+  if (preset.id === storyDemoPreset.id) {
+    return storyDemoPreset.toExportJson(validateRows(rows, storyDemoPreset).data)
+  }
+  return {}
 }
