@@ -10,9 +10,9 @@ import type {
 /**
  * Check which required preset fields are missing from the parsed CSV header row.
  */
-export function validateCsvHeaders<TSchema extends z.ZodTypeAny>(
+export function validateCsvHeaders(
   headers: string[],
-  preset: StudioPreset<TSchema>,
+  preset: Pick<StudioPreset, 'fields'>,
 ): FieldDefinition[] {
   const headerSet = new Set(headers.map((header) => header.trim()))
   return preset.fields.filter((field) => field.required && !headerSet.has(field.csvHeader))
@@ -39,7 +39,7 @@ function mapCsvRowToRecord(
  */
 export function validateRows<TSchema extends z.ZodTypeAny>(
   rows: ParsedCsvRow[],
-  preset: StudioPreset<TSchema>,
+  preset: Pick<StudioPreset<TSchema>, 'schema' | 'fields'>,
 ): ValidationResult<z.infer<TSchema>> {
   const fieldByKey = new Map<string, FieldDefinition>(
     preset.fields.map((field) => [field.key, field]),
@@ -81,9 +81,9 @@ export function validateRows<TSchema extends z.ZodTypeAny>(
  * Generate a structured prompt from validation issues so PMs or developers
  * can copy-paste it to an AI assistant to fix invalid CSV cells.
  */
-export function buildAiFixPrompt<TSchema extends z.ZodTypeAny>(
+export function buildAiFixPrompt(
   issues: FieldValidationIssue[],
-  preset: StudioPreset<TSchema>,
+  preset: Pick<StudioPreset, 'name' | 'fields'>,
 ): string {
   if (issues.length === 0) return ''
 

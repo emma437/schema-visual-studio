@@ -1,12 +1,33 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
+import type { z } from 'zod'
+import { type CsvParseError, type ParsedCsvRow, parseCsv } from '@/core/csvParser'
+import { buildReferenceGraph } from '@/core/referenceGraph'
+import type { FieldValidationIssue } from '@/core/types'
+import { buildAiFixPrompt, validateCsvHeaders, validateRows } from '@/core/validator'
 import { getDefaultPreset, getPresetById, listPresets } from '@/presets/registry'
+
+export interface FocusFieldRequest {
+  fieldKey: string
+  seq: number
+}
 
 export const useStudioStore = defineStore('studio', () => {
   const presets = listPresets()
-  const activePresetId = ref<string>(getDefaultPreset().id)
-  const activePageId = ref<string>(getDefaultPreset().pages[0]?.id ?? 'home')
-  const selectedFieldKey = ref<string | null>(getDefaultPreset().fields[0]?.key ?? null)
+  const defaultPreset = getDefaultPreset()
+
+  const activePresetId = ref<string>(defaultPreset.id)
+  const activePageId = ref<string>(defaultPreset.pages[0]?.id ?? 'home')
+  const selectedFieldKey = ref<string | null>(defaultPreset.fields[0]?.key ?? null)
+
+  const rawCsvText = ref<string>('')
+  const csvHeaders = ref<string[]>([])
+  const csvParseErrors = ref<CsvParseError[]>([])
+  const editableRows = ref<ParsedCsvRow[]>([])
+  const activeRowIndex = ref<number>(0)
+
+  let focusSeq = 0
+  const focusFieldRequest = ref<FocusFieldRequest | null>(null)
 
   const activePreset = computed(() => {
     return getPresetById(activePresetId.value) ?? getDefaultPreset()
@@ -19,12 +40,69 @@ export const useStudioStore = defineStore('studio', () => {
     )
   })
 
+  const referenceGraph = computed(() => {
+    return buildReferenceGraph(activePreset.value.pages, activePreset.value.fields)
+  })
+
+  const missingRequiredHeaders = computed(() => {
+    if (csvParseErrors.value.length > 0 || csvHeaders.value.length === 0) return []
+    return validateCsvHeaders(csvHeaders.value, activePreset.value)
+  })
+
+  const validationResult = computed(() => {
+    return validateRows<z.ZodTypeAny>(editableRows.value, activePreset.value)
+  })
+
+  const aiFixPrompt = computed(() => {
+    return buildAiFixPrompt(validationResult.value.issues, activePreset.value)
+  })
+
+  const activeRow = computed<ParsedCsvRow | null>(() => {
+    return editableRows.value[activeRowIndex.value] ?? null
+  })
+
+  const activeRowIssues = computed<FieldValidationIssue[]>(() => {
+    return validationResult.value.issues.filter(
+      (issue) => issue.rowIndex === activeRowIndex.value,
+    )
+  })
+
+  const previewValues = computed<Record<string, string>>(() => {
+    const row = activeRow.value
+    const result: Record<string, string> = {}
+    for (const field of activePreset.value.fields) {
+      result[field.key] = row?.values[field.csvHeader] ?? ''
+    }
+    return result
+  })
+
+  function importCsv(csvText: string): void {
+    rawCsvText.value = csvText
+    const parsed = parseCsv(csvText)
+    csvHeaders.value = parsed.headers
+    csvParseErrors.value = parsed.errors
+    editableRows.value = parsed.rows.map((row) => ({
+      lineNumber: row.lineNumber,
+      values: { ...row.values },
+    }))
+    activeRowIndex.value = 0
+  }
+
+  function loadSampleValidCsv(): void {
+    importCsv(activePreset.value.sampleValidCsv)
+  }
+
+  function loadSampleInvalidCsv(): void {
+    importCsv(activePreset.value.sampleInvalidCsv)
+  }
+
   function selectPreset(presetId: string): void {
     const nextPreset = getPresetById(presetId)
     if (!nextPreset) return
     activePresetId.value = nextPreset.id
     activePageId.value = nextPreset.pages[0]?.id ?? ''
     selectedFieldKey.value = nextPreset.fields[0]?.key ?? null
+    importCsv(nextPreset.sampleValidCsv)
   }
 
   function selectPage(pageId: string): void {
@@ -34,30 +112,77 @@ export const useStudioStore = defineStore('studio', () => {
     }
   }
 
-  function selectField(fieldKey: string | null): void {
+  function selectRow(rowIndex: number): void {
+    if (rowIndex >= 0 && rowIndex < editableRows.value.length) {
+      activeRowIndex.value = rowIndex
+    }
+  }
+
+  function selectField(
+    fieldKey: string | null,
+    options?: { focusInput?: boolean },
+  ): void {
     selectedFieldKey.value = fieldKey
     if (!fieldKey) return
 
     const field = activePreset.value.fields.find((item) => item.key === fieldKey)
-    if (!field || field.bindings.length === 0) return
+    if (field && field.bindings.length > 0) {
+      const isBoundToActivePage = field.bindings.some(
+        (binding) => binding.pageId === activePageId.value,
+      )
+      if (!isBoundToActivePage && field.bindings[0]) {
+        activePageId.value = field.bindings[0].pageId
+      }
+    }
 
-    const isBoundToActivePage = field.bindings.some(
-      (binding) => binding.pageId === activePageId.value,
-    )
-    if (!isBoundToActivePage && field.bindings[0]) {
-      activePageId.value = field.bindings[0].pageId
+    if (options?.focusInput) {
+      focusSeq += 1
+      focusFieldRequest.value = { fieldKey, seq: focusSeq }
     }
   }
+
+  function updateFieldValue(rowIndex: number, csvHeader: string, value: string): void {
+    const targetRow = editableRows.value[rowIndex]
+    if (!targetRow) return
+    targetRow.values[csvHeader] = value
+  }
+
+  function jumpToIssue(issue: FieldValidationIssue): void {
+    selectRow(issue.rowIndex)
+    selectField(issue.fieldKey, { focusInput: true })
+  }
+
+  // Initialize store with default preset's valid sample CSV
+  importCsv(defaultPreset.sampleValidCsv)
 
   return {
     presets,
     activePresetId,
     activePageId,
     selectedFieldKey,
+    rawCsvText,
+    csvHeaders,
+    csvParseErrors,
+    editableRows,
+    activeRowIndex,
+    focusFieldRequest,
     activePreset,
     activePage,
+    referenceGraph,
+    missingRequiredHeaders,
+    validationResult,
+    aiFixPrompt,
+    activeRow,
+    activeRowIssues,
+    previewValues,
+    importCsv,
+    loadSampleValidCsv,
+    loadSampleInvalidCsv,
     selectPreset,
     selectPage,
+    selectRow,
     selectField,
+    updateFieldValue,
+    jumpToIssue,
   }
 })

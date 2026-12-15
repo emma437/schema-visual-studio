@@ -3,12 +3,12 @@ import type { StudioPreset } from '@/core/types'
 
 export const exhibitionRowSchema = z.object({
   id: z.string().min(1, '展品代碼不可為空'),
-  title: z.string().min(2, '展品標題至少需 2 個字').max(40, '展品標題不可超過 40 字'),
+  title: z.string().min(1, '展品標題不可為空').max(40, '展品標題不可超過 40 字'),
   subtitle: z.string().min(2, '副標題至少需 2 個字').max(60, '副標題不可超過 60 字'),
   galleryZone: z.enum(['North Hall', 'Prism Wing', 'Sound Atrium'], {
     errorMap: () => ({ message: '展區必須為 North Hall / Prism Wing / Sound Atrium 之一' }),
   }),
-  description: z.string().min(10, '導覽內文至少需 10 個字'),
+  description: z.string().min(1, '導覽內文不可為空'),
   ctaLabel: z.string().min(2, '按鈕文字至少需 2 個字').max(16, '按鈕文字不可超過 16 字'),
 })
 
@@ -156,7 +156,7 @@ export const exhibitionDemoPreset: StudioPreset<typeof exhibitionRowSchema> = {
   ].join('\n'),
   sampleInvalidCsv: [
     '展品代碼/id,展品標題/title,副標題/subtitle,展區/galleryZone,導覽內文/description,按鈕文字/ctaLabel',
-    'EX-01,光,短,Unknown Zone,太短,這段按鈕文字故意超過十六個字元長度限制',
+    'EX-01,,短,Unknown Zone,,這段按鈕文字故意超過十六個字元長度限制',
   ].join('\n'),
   toExportJson: (rows) => ({
     preset: 'exhibition-guide',

@@ -94,7 +94,7 @@ describe('validator', () => {
       '展品代碼/id,展品標題/title,副標題/subtitle,展區/galleryZone,導覽內文/description,按鈕文字/ctaLabel',
       'EX-01,極光折射立方體,以三稜鏡與慢速光束構築的沉浸空間,Prism Wing,作品透過九組懸吊光學玻璃將自然光分解為緩慢移動的色帶。,播放語音導覽',
       '',
-      'EX-02,光,副標題長度足夠,North Hall,這是一段超過十個字的導覽內文說明。,開始',
+      'EX-02,,副標題長度足夠,North Hall,這是一段導覽內文說明。,開始',
     ].join('\n')
 
     const parsed = parseCsv(csv)

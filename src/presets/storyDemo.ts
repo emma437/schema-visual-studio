@@ -3,11 +3,11 @@ import type { StudioPreset } from '@/core/types'
 
 export const storyChapterSchema = z.object({
   chapterCode: z.string().regex(/^CH-\d{2}$/, '章節代碼格式需為 CH-01 ~ CH-99'),
-  chapterTitle: z.string().min(2, '章節標題至少需 2 個字').max(36, '章節標題不可超過 36 字'),
+  chapterTitle: z.string().min(1, '章節標題不可為空').max(36, '章節標題不可超過 36 字'),
   moodTag: z.enum(['Mystery', 'Calm', 'Climax'], {
     errorMap: () => ({ message: '氛圍標籤必須為 Mystery / Calm / Climax 之一' }),
   }),
-  narrative: z.string().min(12, '劇情內文至少需 12 個字'),
+  narrative: z.string().min(1, '劇情內文不可為空'),
   choiceText: z.string().min(2, '選項文字至少需 2 個字').max(20, '選項文字不可超過 20 字'),
 })
 
@@ -144,7 +144,7 @@ export const storyDemoPreset: StudioPreset<typeof storyChapterSchema> = {
   ].join('\n'),
   sampleInvalidCsv: [
     '章節代碼/chapterCode,章節標題/chapterTitle,氛圍標籤/moodTag,劇情內文/narrative,行動選項/choiceText',
-    'INVALID-1,序,Unknown,太短的劇情,這是一個過長且超過二十字限制的劇情分支按鈕選項',
+    'INVALID-1,,Unknown,,這是一個過長且超過二十字限制的劇情分支按鈕選項',
   ].join('\n'),
   toExportJson: (rows) => ({
     preset: 'interactive-story',
