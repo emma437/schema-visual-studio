@@ -42,9 +42,13 @@ jobs:
       - name: 3. Unit Tests (Vitest)
         run: npm run test:unit
 
-      # Gate 4 (Playwright E2E tests) will be enabled in Slice 7
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
 
-      - name: 4. Production Build
+      - name: 4. E2E Tests (Playwright)
+        run: npm run test:e2e
+
+      - name: 5. Production Build
         run: npm run build
 
       - name: Upload GitHub Pages artifact

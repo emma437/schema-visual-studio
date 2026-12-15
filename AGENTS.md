@@ -43,10 +43,9 @@ flowchart LR
 npm run typecheck   # vue-tsc --build --force（涵蓋 tsconfig.app.json 與 tsconfig.node.json）
 npm run lint        # eslint .
 npm run test:unit   # vitest run（純邏輯單元測試）
+npm run test:e2e    # playwright test（關鍵使用者流程 E2E）
 npm run build       # vite build
 ```
-
-> 後續接入 Playwright（`npm run test:e2e`）時，將同步補進此清單與 `.github/workflows/ci.yml`。
 
 ## 6. 尚未實作之核心功能藍圖（待切片推進）
 
