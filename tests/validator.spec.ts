@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseCsv } from '@/core/csvParser'
 import { buildAiFixPrompt, validateCsvHeaders, validateRows } from '@/core/validator'
 import { exhibitionDemoPreset } from '@/presets/exhibitionDemo'
+import { buildExportJson } from '@/presets/registry'
 import { storyDemoPreset } from '@/presets/storyDemo'
 
 describe('validator', () => {
@@ -141,5 +142,22 @@ describe('validator', () => {
     expect(prompt).toContain('展區/galleryZone')
     expect(prompt).toContain('galleryZone')
     expect(prompt).toContain('North Hall / Prism Wing / Sound Atrium')
+  })
+
+  it('preserves singleton baseConfig fields while updating collection rows in buildExportJson', () => {
+    const parsed = parseCsv(exhibitionDemoPreset.sampleValidCsv)
+    const baseConfig = {
+      theme: { accent: '#D97706' },
+      layout: { homeTitle: '當代光影特展' },
+      exhibits: [{ id: 'OLD-01' }],
+    }
+
+    const exported = buildExportJson(exhibitionDemoPreset, parsed.rows, baseConfig)
+
+    expect(exported['theme']).toEqual({ accent: '#D97706' })
+    expect(exported['layout']).toEqual({ homeTitle: '當代光影特展' })
+    expect(exported['preset']).toBe('exhibition-guide')
+    expect(Array.isArray(exported['exhibits'])).toBe(true)
+    expect((exported['exhibits'] as Array<{ id: string }>)[0]?.id).toBe('EX-01')
   })
 })

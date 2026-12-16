@@ -15,6 +15,7 @@ const store = useStudioStore()
 
 const activeTab = ref<'diff' | 'json'>('diff')
 const copiedJson = ref(false)
+const baseConfigError = ref<string | null>(null)
 
 const formattedJson = computed(() => JSON.stringify(store.exportedJson, null, 2))
 
@@ -83,6 +84,21 @@ function downloadConfigJson(): void {
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
 }
+
+async function handleBaseConfigUpload(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  const text = await file.text()
+  const result = store.importBaseConfig(text, file.name)
+  baseConfigError.value = result.ok ? null : result.error
+  input.value = ''
+}
+
+function handleClearBaseConfig(): void {
+  baseConfigError.value = null
+  store.clearBaseConfig()
+}
 </script>
 
 <template>
@@ -112,13 +128,26 @@ function downloadConfigJson(): void {
             </p>
           </div>
 
-          <button
-            type="button"
-            class="rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-zinc-600 transition hover:bg-stone-100 hover:text-zinc-900"
-            @click="emit('close')"
-          >
-            關閉 Esc
-          </button>
+          <div class="flex items-center gap-2">
+            <label
+              class="cursor-pointer rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 transition hover:border-amber-400 hover:text-amber-800"
+            >
+              匯入基底 config.json
+              <input
+                type="file"
+                accept=".json,application/json"
+                class="hidden"
+                @change="handleBaseConfigUpload"
+              >
+            </label>
+            <button
+              type="button"
+              class="rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-zinc-600 transition hover:bg-stone-100 hover:text-zinc-900"
+              @click="emit('close')"
+            >
+              關閉 Esc
+            </button>
+          </div>
         </div>
 
         <!-- Tabs & Diff Summary -->
@@ -161,6 +190,30 @@ function downloadConfigJson(): void {
               -{{ store.jsonDiff.removedCount }} 刪除
             </span>
           </div>
+        </div>
+
+        <!-- Base Config Status / Error -->
+        <div
+          v-if="store.baseConfigName"
+          class="flex items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50/70 px-6 py-2 text-xs text-emerald-800"
+        >
+          <span>
+            已套用基底模板：<strong class="font-mono">{{ store.baseConfigName }}</strong>（保留非列表欄位，僅更新資料陣列）
+          </span>
+          <button
+            type="button"
+            class="rounded border border-emerald-300 bg-white px-2 py-0.5 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100"
+            @click="handleClearBaseConfig"
+          >
+            清除基底
+          </button>
+        </div>
+
+        <div
+          v-if="baseConfigError"
+          class="border-b border-rose-200 bg-rose-50 px-6 py-2 text-xs text-rose-800"
+        >
+          {{ baseConfigError }}
         </div>
 
         <!-- Validation Warning Banner -->

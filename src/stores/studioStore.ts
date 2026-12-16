@@ -26,6 +26,8 @@ export const useStudioStore = defineStore('studio', () => {
   const csvParseErrors = ref<CsvParseError[]>([])
   const editableRows = ref<ParsedCsvRow[]>([])
   const activeRowIndex = ref<number>(0)
+  const baseConfig = ref<Record<string, unknown> | null>(null)
+  const baseConfigName = ref<string | null>(null)
   const baselineJson = ref<Record<string, unknown>>({})
 
   let focusSeq = 0
@@ -79,7 +81,11 @@ export const useStudioStore = defineStore('studio', () => {
   })
 
   const exportedJson = computed<Record<string, unknown>>(() => {
-    return buildExportJson(activePreset.value, editableRows.value)
+    return buildExportJson(
+      activePreset.value,
+      editableRows.value,
+      baseConfig.value ?? undefined,
+    )
   })
 
   const exportedCsv = computed<string>(() => {
@@ -99,6 +105,31 @@ export const useStudioStore = defineStore('studio', () => {
 
   function captureBaseline(): void {
     baselineJson.value = structuredClone(exportedJson.value)
+  }
+
+  function importBaseConfig(
+    jsonText: string,
+    fileName = 'config.json',
+  ): { ok: true } | { ok: false; error: string } {
+    try {
+      const parsed: unknown = JSON.parse(jsonText)
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        return { ok: false, error: '基底設定檔必須為 JSON 物件（{ ... }）' }
+      }
+      const record = parsed as Record<string, unknown>
+      baseConfig.value = record
+      baseConfigName.value = fileName
+      baselineJson.value = structuredClone(record)
+      return { ok: true }
+    } catch {
+      return { ok: false, error: '無法解析 JSON 格式，請確認檔案內容是否正確' }
+    }
+  }
+
+  function clearBaseConfig(): void {
+    baseConfig.value = null
+    baseConfigName.value = null
+    captureBaseline()
   }
 
   function importCsv(csvText: string): void {
@@ -128,6 +159,8 @@ export const useStudioStore = defineStore('studio', () => {
     activePresetId.value = nextPreset.id
     activePageId.value = nextPreset.pages[0]?.id ?? ''
     selectedFieldKey.value = nextPreset.fields[0]?.key ?? null
+    baseConfig.value = null
+    baseConfigName.value = null
     importCsv(nextPreset.sampleValidCsv)
   }
 
@@ -202,10 +235,14 @@ export const useStudioStore = defineStore('studio', () => {
     activeRowIssues,
     previewValues,
     baselineJson,
+    baseConfig,
+    baseConfigName,
     exportedJson,
     exportedCsv,
     jsonDiff,
     captureBaseline,
+    importBaseConfig,
+    clearBaseConfig,
     importCsv,
     loadSampleValidCsv,
     loadSampleInvalidCsv,

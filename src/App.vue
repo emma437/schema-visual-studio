@@ -11,6 +11,19 @@ const store = useStudioStore()
 
 const isJsonModalOpen = ref(false)
 const sharedFieldCount = computed(() => store.referenceGraph.sharedFieldKeys.length)
+
+function handleDownloadCsv(): void {
+  if (store.editableRows.length === 0) return
+  const blob = new Blob([store.exportedCsv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${store.activePresetId}.csv`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
 </script>
 
 <template>
@@ -62,6 +75,15 @@ const sharedFieldCount = computed(() => store.referenceGraph.sharedFieldKeys.len
               {{ preset.name }}
             </option>
           </select>
+
+          <button
+            type="button"
+            :disabled="store.editableRows.length === 0"
+            class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-2xs transition hover:border-stone-400 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+            @click="handleDownloadCsv"
+          >
+            下載 CSV
+          </button>
 
           <button
             type="button"

@@ -26,12 +26,16 @@ export function getDefaultPreset(): AnyStudioPreset {
 export function buildExportJson(
   preset: AnyStudioPreset,
   rows: ParsedCsvRow[],
+  baseConfig?: Record<string, unknown>,
 ): Record<string, unknown> {
   if (preset.id === exhibitionDemoPreset.id) {
-    return exhibitionDemoPreset.toExportJson(validateRows(rows, exhibitionDemoPreset).data)
+    return exhibitionDemoPreset.toExportJson(
+      validateRows(rows, exhibitionDemoPreset).data,
+      baseConfig,
+    )
   }
   if (preset.id === storyDemoPreset.id) {
-    return storyDemoPreset.toExportJson(validateRows(rows, storyDemoPreset).data)
+    return storyDemoPreset.toExportJson(validateRows(rows, storyDemoPreset).data, baseConfig)
   }
   return {}
 }

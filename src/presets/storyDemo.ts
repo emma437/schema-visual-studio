@@ -146,7 +146,8 @@ export const storyDemoPreset: StudioPreset<typeof storyChapterSchema> = {
     '章節代碼/chapterCode,章節標題/chapterTitle,氛圍標籤/moodTag,劇情內文/narrative,行動選項/choiceText',
     'INVALID-1,,Unknown,,這是一個過長且超過二十字限制的劇情分支按鈕選項',
   ].join('\n'),
-  toExportJson: (rows) => ({
+  toExportJson: (rows, baseConfig) => ({
+    ...baseConfig,
     preset: 'interactive-story',
     schemaVersion: '1.0.0',
     chapters: rows,

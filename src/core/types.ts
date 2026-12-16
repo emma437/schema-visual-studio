@@ -66,5 +66,8 @@ export interface StudioPreset<TSchema extends z.ZodTypeAny = z.ZodTypeAny> {
   pages: PreviewPage[]
   sampleValidCsv: string
   sampleInvalidCsv: string
-  toExportJson(rows: Array<z.infer<TSchema>>): Record<string, unknown>
+  toExportJson(
+    rows: Array<z.infer<TSchema>>,
+    baseConfig?: Record<string, unknown>,
+  ): Record<string, unknown>
 }

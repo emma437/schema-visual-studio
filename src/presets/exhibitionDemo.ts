@@ -158,7 +158,8 @@ export const exhibitionDemoPreset: StudioPreset<typeof exhibitionRowSchema> = {
     '展品代碼/id,展品標題/title,副標題/subtitle,展區/galleryZone,導覽內文/description,按鈕文字/ctaLabel',
     'EX-01,,短,Unknown Zone,,這段按鈕文字故意超過十六個字元長度限制',
   ].join('\n'),
-  toExportJson: (rows) => ({
+  toExportJson: (rows, baseConfig) => ({
+    ...baseConfig,
     preset: 'exhibition-guide',
     schemaVersion: '1.0.0',
     exhibits: rows,
