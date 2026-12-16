@@ -167,6 +167,36 @@ function validateHeaders(headerRecord: RawCsvRecord): {
   return { headers, errors }
 }
 
+export interface SerializeCsvOptions {
+  /** Prepend UTF-8 BOM (\uFEFF) so Microsoft Excel opens UTF-8 Chinese text cleanly */
+  includeBom?: boolean
+  lineEnding?: '\n' | '\r\n'
+}
+
+function escapeCsvCell(value: string): string {
+  if (/[",\n\r]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`
+  }
+  return value
+}
+
+/**
+ * Serialize headers and rows back into an RFC 4180 CSV string.
+ */
+export function serializeCsv(
+  headers: string[],
+  rows: ParsedCsvRow[],
+  options: SerializeCsvOptions = {},
+): string {
+  const lineEnding = options.lineEnding ?? '\n'
+  const headerLine = headers.map((header) => escapeCsvCell(header)).join(',')
+  const dataLines = rows.map((row) =>
+    headers.map((header) => escapeCsvCell(row.values[header] ?? '')).join(','),
+  )
+  const content = [headerLine, ...dataLines].join(lineEnding)
+  return options.includeBom ? `\uFEFF${content}` : content
+}
+
 /**
  * Pure TypeScript RFC 4180 CSV parser with strict structural error reporting.
  * - Strips UTF-8 BOM and normalizes CRLF/CR line endings

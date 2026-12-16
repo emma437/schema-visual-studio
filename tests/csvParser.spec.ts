@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCsv } from '@/core/csvParser'
+import { parseCsv, serializeCsv } from '@/core/csvParser'
 
 describe('parseCsv', () => {
   // #1 Happy Path
@@ -174,5 +174,38 @@ describe('parseCsv', () => {
       '副標題/subtitle': '',
       '展區/galleryZone': 'Prism Wing ',
     })
+  })
+
+  // #12 & #13 RFC 4180 serialization round-trip & Excel BOM/CRLF
+  it('serializes rows with RFC 4180 escaping and round-trips through parseCsv', () => {
+    const headers = ['id', 'title', 'description']
+    const rows = [
+      {
+        lineNumber: 2,
+        values: {
+          id: 'EX-01',
+          title: '極光, "折射" 立方體',
+          description: '第一行說明\n第二行說明',
+        },
+      },
+    ]
+
+    const serialized = serializeCsv(headers, rows)
+    const reparsed = parseCsv(serialized)
+
+    expect(reparsed.ok).toBe(true)
+    expect(reparsed.headers).toEqual(headers)
+    expect(reparsed.rows[0]?.values).toEqual(rows[0]?.values)
+  })
+
+  it('supports UTF-8 BOM and CRLF line endings for Excel export', () => {
+    const serialized = serializeCsv(
+      ['展品代碼/id', '展品標題/title'],
+      [{ lineNumber: 2, values: { '展品代碼/id': 'EX-01', '展品標題/title': '極光' } }],
+      { includeBom: true, lineEnding: '\r\n' },
+    )
+
+    expect(serialized.startsWith('\uFEFF')).toBe(true)
+    expect(serialized).toBe('\uFEFF展品代碼/id,展品標題/title\r\nEX-01,極光')
   })
 })

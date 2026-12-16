@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { z } from 'zod'
-import { type CsvParseError, type ParsedCsvRow, parseCsv } from '@/core/csvParser'
+import { type CsvParseError, type ParsedCsvRow, parseCsv, serializeCsv } from '@/core/csvParser'
 import { diffJson } from '@/core/diffEngine'
 import { buildReferenceGraph } from '@/core/referenceGraph'
 import type { FieldValidationIssue } from '@/core/types'
@@ -80,6 +80,17 @@ export const useStudioStore = defineStore('studio', () => {
 
   const exportedJson = computed<Record<string, unknown>>(() => {
     return buildExportJson(activePreset.value, editableRows.value)
+  })
+
+  const exportedCsv = computed<string>(() => {
+    const headers =
+      csvHeaders.value.length > 0
+        ? csvHeaders.value
+        : activePreset.value.fields.map((field) => field.csvHeader)
+    return serializeCsv(headers, editableRows.value, {
+      includeBom: true,
+      lineEnding: '\r\n',
+    })
   })
 
   const jsonDiff = computed(() => {
@@ -192,6 +203,7 @@ export const useStudioStore = defineStore('studio', () => {
     previewValues,
     baselineJson,
     exportedJson,
+    exportedCsv,
     jsonDiff,
     captureBaseline,
     importCsv,
